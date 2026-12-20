@@ -17,11 +17,13 @@ for d in [DATA_DIR, BACKUPS_DIR, ICONS_DIR, BANNERS_DIR, LOGS_DIR, CARDS_DIR]:
 # ═══════════════════════════════════════════════════════════════
 
 TOKEN = os.getenv("DISCORD_TOKEN", "")
-GUILD_ID = int(os.getenv("GUILD_ID", "0") or 0)
 
-# ⭐ ايدي حسابك (تم إضافته) ⭐
+# ⭐ ايدي حسابك (المالك) ⭐
 OWNER_ID = 813236200142929950
 BOT_OWNER_ID = OWNER_ID
+
+# ⭐ ايدي السيرفر (لتسريع ظهور الأوامر) ⭐
+GUILD_ID = 1475975508700303370
 
 # ═══════════════════════════════════════════════════════════════
 # ملفات البيانات
