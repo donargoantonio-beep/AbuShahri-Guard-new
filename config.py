@@ -13,21 +13,12 @@ for d in [DATA_DIR, BACKUPS_DIR, ICONS_DIR, BANNERS_DIR, LOGS_DIR, CARDS_DIR]:
     d.mkdir(parents=True, exist_ok=True)
 
 # ═══════════════════════════════════════════════════════════════
-# التوكن والإعدادات الأساسية
+# الأساسيات
 # ═══════════════════════════════════════════════════════════════
-
 TOKEN = os.getenv("DISCORD_TOKEN", "")
-
-# ⭐ ايدي حسابك (المالك) ⭐
 OWNER_ID = 813236200142929950
 BOT_OWNER_ID = OWNER_ID
-
-# ⭐ ايدي السيرفر (لتسريع ظهور الأوامر) ⭐
 GUILD_ID = 1475975508700303370
-
-# ═══════════════════════════════════════════════════════════════
-# ملفات البيانات
-# ═══════════════════════════════════════════════════════════════
 
 STATE_FILE = str(DATA_DIR / "state.json")
 WARNINGS_FILE = str(DATA_DIR / "warnings.json")
@@ -38,35 +29,35 @@ REMINDERS_FILE = str(DATA_DIR / "reminders.json")
 TEMP_ACTIONS_FILE = str(DATA_DIR / "temp_actions.json")
 BOT_LOG_FILE = str(LOGS_DIR / "bot.log")
 
-# MongoDB (معطل لأننا نستخدم JSON)
 MONGO_ENABLED = False
 MONGO_URI = ""
 MONGO_DB_NAME = "kingdom"
 
 # ═══════════════════════════════════════════════════════════════
-# البحث الذكي عن الرومات والرتب
+# الرتب والرومات (مضبوطة على أسماء روماتك)
 # ═══════════════════════════════════════════════════════════════
-
 def cfg(names, id=0):
     return {"id": id, "names": names}
 
-ROLE_JAIL = cfg(["jail", "السجن", "موقوف", "quarantine", "التوقيف"])
+# الرتب
+ROLE_JAIL = cfg(["التوقيف", "توقيف", "السجن", "jail", "quarantine", "موقوف"])
 CITIZEN_ROLE = cfg(["مواطن", "citizen"])
 
-CH_JAIL = cfg(["quarantine-zone", "التوقيف", "السجن", "jail"])
-CH_ADMIN_REVIEW = cfg(["admin-review", "مراجعة-الإدارة", "الادارة", "إدارة"])
-CH_LOG_MANUAL = cfg(["log-manual", "سجل-العقوبات", "عقوبات"])
-CH_LOG_AUTO = cfg(["log-auto", "سجل-تلقائي", "تلقائي"])
-CH_LOG_CHANGES = cfg(["log-changes", "سجل-التعديلات", "تعديلات"])
-CH_LOG_NUKE = cfg(["log-nuke", "سجل-التخريب", "تخريب"])
-CH_LOG_LEAVE = cfg(["log-leave", "سجل-الخروج", "مغادرة"])
-CH_LOG_GUILD = cfg(["log-guild", "سجل-السيرفر"])
-CH_WELCOME = cfg(["welcome", "الترحيب", "ترحيب"])
-CH_ANNOUNCE = cfg(["announcements", "الإعلانات", "اعلانات"])
-CH_LOG_DELETE = cfg(["log-delete", "سجل-حذف-الرسائل"])
-CH_LOG_ROLES = cfg(["log-roles", "سجل-الرتب"])
-CH_LOG_NICKNAME = cfg(["log-nickname", "سجل-الألقاب"])
-CH_LOG_TIMEOUT = cfg(["log-timeout", "سجل-التايم-آوت"])
+# الرومات - مضبوطة على أسماء روماتك بالضبط
+CH_JAIL = cfg(["توقيف", "🚓|| توقيف", "التوقيف", "السجن", "jail"])
+CH_ADMIN_REVIEW = cfg(["الدولة-سجلات", "سجلات", "admin-review"])
+CH_LOG_MANUAL = cfg(["الدولة-سجلات", "سجلات"])
+CH_LOG_AUTO = cfg([" سجلات", "سجلات"])  # لاحظ المسافة قبل سجلات
+CH_LOG_CHANGES = cfg(["سجل-التعديلات"])
+CH_LOG_NUKE = cfg(["الدولة-سجلات", "سجلات"])
+CH_LOG_LEAVE = cfg(["تأشيرة-خروج"])
+CH_LOG_GUILD = cfg(["الدولة-سجلات", "سجلات"])
+CH_WELCOME = cfg(["بوابة-الترحيب"])
+CH_ANNOUNCE = cfg(["برقية-ملكية"])
+CH_LOG_DELETE = cfg(["سجل-التعديلات"])
+CH_LOG_ROLES = cfg(["سجل-التعديلات"])
+CH_LOG_NICKNAME = cfg(["سجل-التعديلات"])
+CH_LOG_TIMEOUT = cfg(["الدولة-سجلات", "سجلات"])
 CH_STATS = {"id": 0, "names": ["stats", "الإحصائيات", "احصائيات"]}
 
 RULES_TEXT = (
@@ -79,7 +70,6 @@ RULES_TEXT = (
 # ═══════════════════════════════════════════════════════════════
 # Auto-Mod
 # ═══════════════════════════════════════════════════════════════
-
 AUTOMOD_ENABLED = True
 AUTOMOD_SETTINGS = {
     "max_mentions": 5,
@@ -95,7 +85,6 @@ BAD_WORDS = ["كلمةمحظورة", "سبام"]
 # ═══════════════════════════════════════════════════════════════
 # Anti-Phishing
 # ═══════════════════════════════════════════════════════════════
-
 ANTI_PHISHING_ENABLED = True
 PHISHING_DOMAINS = ["discord-nitro.gift", "free-nitro.xyz", "steamcommunlty.com"]
 PHISHING_KEYWORDS = ["nitro free", "free gift", "steam gift", "airdrop"]
@@ -103,7 +92,6 @@ PHISHING_KEYWORDS = ["nitro free", "free gift", "steam gift", "airdrop"]
 # ═══════════════════════════════════════════════════════════════
 # Anti-Nuke
 # ═══════════════════════════════════════════════════════════════
-
 ANTI_NUKE_ENABLED = True
 GRADUATED_NUKE_PUNISHMENT = True
 ANTI_NUKE_PUNISHMENT = "jail"
@@ -121,43 +109,28 @@ ANTI_NUKE_THRESHOLDS = {
 }
 
 # ═══════════════════════════════════════════════════════════════
-# Backup
+# Backup / Stats / Welcome / Notifications / Rate limits
 # ═══════════════════════════════════════════════════════════════
-
 BACKUP_ENABLED = True
 BACKUP_MAX_ICONS = 10
 BACKUP_MAX_BANNERS = 10
 PERIODIC_BACKUP_ENABLED = True
 PERIODIC_BACKUP_HOURS = 6
 
-# ═══════════════════════════════════════════════════════════════
-# Stats
-# ═══════════════════════════════════════════════════════════════
-
 STATS_ENABLED = True
 STATS_UPDATE_MINUTES = 10
 
-# ═══════════════════════════════════════════════════════════════
-# Welcome Card
-# ═══════════════════════════════════════════════════════════════
-
-WELCOME_CARD_ENABLED = True
+# تعطيل كرت الترحيب لأن main.py يرسل ترحيب نصي (تفادي التكرار)
+# فعّلها لو تبي كرت صورة بدل النص
+WELCOME_CARD_ENABLED = False
 WELCOME_CARD_SIZE = (900, 300)
 WELCOME_CARD_BG_COLOR = (18, 18, 18)
 WELCOME_CARD_ACCENT = (0, 122, 61)
 WELCOME_CARD_TITLE = "WELCOME TO THE KINGDOM"
 WELCOME_CARD_SUBTITLE = "Member #{count}"
 
-# ═══════════════════════════════════════════════════════════════
-# Role notifications
-# ═══════════════════════════════════════════════════════════════
-
 ROLE_NOTIFY_ENABLED = True
 ROLE_NOTIFY_IGNORE = ["jail", "التوقيف", "quarantine"]
-
-# ═══════════════════════════════════════════════════════════════
-# Rate limits
-# ═══════════════════════════════════════════════════════════════
 
 RATE_LIMITS = {
     "تذكير": {"max": 3, "window": 60},
