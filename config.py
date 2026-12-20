@@ -12,9 +12,6 @@ CARDS_DIR = BASE_DIR / "cards"
 for d in [DATA_DIR, BACKUPS_DIR, ICONS_DIR, BANNERS_DIR, LOGS_DIR, CARDS_DIR]:
     d.mkdir(parents=True, exist_ok=True)
 
-# ═══════════════════════════════════════════════════════════════
-# الأساسيات
-# ═══════════════════════════════════════════════════════════════
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 OWNER_ID = 813236200142929950
 BOT_OWNER_ID = OWNER_ID
@@ -33,19 +30,17 @@ MONGO_ENABLED = False
 MONGO_URI = ""
 MONGO_DB_NAME = "kingdom"
 
-# ═══════════════════════════════════════════════════════════════
-# الرتب والرومات (مضبوطة على أسماء سيرفرك بالضبط)
-# ═══════════════════════════════════════════════════════════════
 def cfg(names, id=0):
     return {"id": id, "names": names}
 
-# الرتب (تمت إضافة "متوقف" و "مواطن سعودي" و "أدمن")
-ROLE_JAIL = cfg(["متوقف", "توقيف", "التوقيف", "السجن", "موقوف", "jail", "quarantine"])
+# الرتب
+ROLE_JAIL = cfg(["متوقف", "توقيف", "التوقيف", "السجن", "موقوف", "jail"])
 CITIZEN_ROLE = cfg(["مواطن سعودي", "مواطن", "citizen"])
 ROLE_ADMIN = cfg(["أدمن", "Admin", "ادمن"])
+ROLE_TICKET_STAFF = cfg(["مسؤول-التذاكر", "مسؤول التذاكر", "مسؤول-البرقيات", "الدعم"])
 
 # الرومات
-CH_JAIL = cfg(["توقيف", "🚓|| توقيف", "التوقيف", "السجن", "jail"])
+CH_JAIL = cfg(["توقيف", "التوقيف", "السجن", "jail"])
 CH_ADMIN_REVIEW = cfg(["الدولة-سجلات", "سجلات", "admin-review"])
 CH_LOG_MANUAL = cfg(["الدولة-سجلات", "سجلات"])
 CH_LOG_AUTO = cfg(["سجلات", "الدولة-سجلات"])
@@ -55,11 +50,10 @@ CH_LOG_LEAVE = cfg(["تأشيرة-خروج"])
 CH_LOG_GUILD = cfg(["الدولة-سجلات", "سجلات"])
 CH_WELCOME = cfg(["بوابة-الترحيب"])
 CH_ANNOUNCE = cfg(["برقية-ملكية"])
-CH_LOG_DELETE = cfg(["سجل-التعديلات"])
-CH_LOG_ROLES = cfg(["سجل-التعديلات"])
-CH_LOG_NICKNAME = cfg(["سجل-التعديلات"])
-CH_LOG_TIMEOUT = cfg(["الدولة-سجلات", "سجلات"])
-CH_STATS = {"id": 0, "names": ["الإحصائيات", "احصائيات", "stats"]}
+CH_TELEGRAPH_PANEL = cfg(["إرسال-برقية"])
+CH_CITIZENSHIP_PANEL = cfg(["استخراج-الهوية"])
+CH_TICKET_CATEGORY = cfg(["أرشيف البرقيات", "البرقيات"])
+CH_STATS = {"id": 0, "names": ["الإحصائيات"]}
 
 RULES_TEXT = (
     "1. احترام الجميع وعدم الإساءة.\n"
@@ -68,32 +62,22 @@ RULES_TEXT = (
     "4. اتباع تعليمات الإدارة."
 )
 
-# ═══════════════════════════════════════════════════════════════
-# Auto-Mod
-# ═══════════════════════════════════════════════════════════════
 AUTOMOD_ENABLED = True
 AUTOMOD_SETTINGS = {
-    "max_mentions": 5,
-    "mentions_action": "warn",
-    "max_zalgo": 15,
-    "zalgo_action": "warn",
-    "max_symbols_percent": 0.6,
-    "symbols_action": "delete_only",
+    "max_mentions": 5, "mentions_action": "warn",
+    "max_zalgo": 15, "zalgo_action": "warn",
+    "max_symbols_percent": 0.6, "symbols_action": "delete_only",
     "bad_words_action": "warn",
 }
 BAD_WORDS = ["كلمةمحظورة", "سبام"]
 
-# ═══════════════════════════════════════════════════════════════
-# Anti-Phishing
-# ═══════════════════════════════════════════════════════════════
 ANTI_PHISHING_ENABLED = True
 PHISHING_DOMAINS = ["discord-nitro.gift", "free-nitro.xyz", "steamcommunlty.com"]
 PHISHING_KEYWORDS = ["nitro free", "free gift", "steam gift", "airdrop"]
 
-# ═══════════════════════════════════════════════════════════════
-# Anti-Nuke
-# ═══════════════════════════════════════════════════════════════
+# Anti-Nuke (معطّل الإصلاح التلقائي حسب طلبك)
 ANTI_NUKE_ENABLED = True
+ANTINUKE_AUTO_RESTORE = False   # ❌ إلغاء ميزة الإصلاح/الاسترجاع التلقائي
 GRADUATED_NUKE_PUNISHMENT = True
 ANTI_NUKE_PUNISHMENT = "jail"
 ANTI_NUKE_THRESHOLDS = {
@@ -109,20 +93,15 @@ ANTI_NUKE_THRESHOLDS = {
     "webhook_create": {"count": 2, "seconds": 30},
 }
 
-# ═══════════════════════════════════════════════════════════════
-# Backup / Stats / Welcome / Notifications / Rate limits
-# ═══════════════════════════════════════════════════════════════
 BACKUP_ENABLED = True
 BACKUP_MAX_ICONS = 10
 BACKUP_MAX_BANNERS = 10
 PERIODIC_BACKUP_ENABLED = True
 PERIODIC_BACKUP_HOURS = 6
 
-# ❌ تم تعطيل ميزة الإحصائيات (كما طلبت)
 STATS_ENABLED = False
 STATS_UPDATE_MINUTES = 10
 
-# كرت الترحيب معطل حالياً لتفادي التكرار مع رسالة main.py النصية
 WELCOME_CARD_ENABLED = False
 WELCOME_CARD_SIZE = (900, 300)
 WELCOME_CARD_BG_COLOR = (18, 18, 18)
@@ -133,6 +112,4 @@ WELCOME_CARD_SUBTITLE = "Member #{count}"
 ROLE_NOTIFY_ENABLED = True
 ROLE_NOTIFY_IGNORE = ["متوقف", "jail", "التوقيف", "quarantine"]
 
-RATE_LIMITS = {
-    "تذكير": {"max": 3, "window": 60},
-}
+RATE_LIMITS = {"تذكير": {"max": 3, "window": 60}}
