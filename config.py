@@ -34,20 +34,21 @@ MONGO_URI = ""
 MONGO_DB_NAME = "kingdom"
 
 # ═══════════════════════════════════════════════════════════════
-# الرتب والرومات (مضبوطة على أسماء روماتك)
+# الرتب والرومات (مضبوطة على أسماء سيرفرك بالضبط)
 # ═══════════════════════════════════════════════════════════════
 def cfg(names, id=0):
     return {"id": id, "names": names}
 
-# الرتب
-ROLE_JAIL = cfg(["التوقيف", "توقيف", "السجن", "jail", "quarantine", "موقوف"])
-CITIZEN_ROLE = cfg(["مواطن", "citizen"])
+# الرتب (تمت إضافة "متوقف" و "مواطن سعودي" و "أدمن")
+ROLE_JAIL = cfg(["متوقف", "توقيف", "التوقيف", "السجن", "موقوف", "jail", "quarantine"])
+CITIZEN_ROLE = cfg(["مواطن سعودي", "مواطن", "citizen"])
+ROLE_ADMIN = cfg(["أدمن", "Admin", "ادمن"])
 
-# الرومات - مضبوطة على أسماء روماتك بالضبط
+# الرومات
 CH_JAIL = cfg(["توقيف", "🚓|| توقيف", "التوقيف", "السجن", "jail"])
 CH_ADMIN_REVIEW = cfg(["الدولة-سجلات", "سجلات", "admin-review"])
 CH_LOG_MANUAL = cfg(["الدولة-سجلات", "سجلات"])
-CH_LOG_AUTO = cfg([" سجلات", "سجلات"])  # لاحظ المسافة قبل سجلات
+CH_LOG_AUTO = cfg(["سجلات", "الدولة-سجلات"])
 CH_LOG_CHANGES = cfg(["سجل-التعديلات"])
 CH_LOG_NUKE = cfg(["الدولة-سجلات", "سجلات"])
 CH_LOG_LEAVE = cfg(["تأشيرة-خروج"])
@@ -58,7 +59,7 @@ CH_LOG_DELETE = cfg(["سجل-التعديلات"])
 CH_LOG_ROLES = cfg(["سجل-التعديلات"])
 CH_LOG_NICKNAME = cfg(["سجل-التعديلات"])
 CH_LOG_TIMEOUT = cfg(["الدولة-سجلات", "سجلات"])
-CH_STATS = {"id": 0, "names": ["stats", "الإحصائيات", "احصائيات"]}
+CH_STATS = {"id": 0, "names": ["الإحصائيات", "احصائيات", "stats"]}
 
 RULES_TEXT = (
     "1. احترام الجميع وعدم الإساءة.\n"
@@ -117,11 +118,11 @@ BACKUP_MAX_BANNERS = 10
 PERIODIC_BACKUP_ENABLED = True
 PERIODIC_BACKUP_HOURS = 6
 
-STATS_ENABLED = True
+# ❌ تم تعطيل ميزة الإحصائيات (كما طلبت)
+STATS_ENABLED = False
 STATS_UPDATE_MINUTES = 10
 
-# تعطيل كرت الترحيب لأن main.py يرسل ترحيب نصي (تفادي التكرار)
-# فعّلها لو تبي كرت صورة بدل النص
+# كرت الترحيب معطل حالياً لتفادي التكرار مع رسالة main.py النصية
 WELCOME_CARD_ENABLED = False
 WELCOME_CARD_SIZE = (900, 300)
 WELCOME_CARD_BG_COLOR = (18, 18, 18)
@@ -130,7 +131,7 @@ WELCOME_CARD_TITLE = "WELCOME TO THE KINGDOM"
 WELCOME_CARD_SUBTITLE = "Member #{count}"
 
 ROLE_NOTIFY_ENABLED = True
-ROLE_NOTIFY_IGNORE = ["jail", "التوقيف", "quarantine"]
+ROLE_NOTIFY_IGNORE = ["متوقف", "jail", "التوقيف", "quarantine"]
 
 RATE_LIMITS = {
     "تذكير": {"max": 3, "window": 60},
