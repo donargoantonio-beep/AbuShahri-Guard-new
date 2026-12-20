@@ -12,12 +12,21 @@ CARDS_DIR = BASE_DIR / "cards"
 for d in [DATA_DIR, BACKUPS_DIR, ICONS_DIR, BANNERS_DIR, LOGS_DIR, CARDS_DIR]:
     d.mkdir(parents=True, exist_ok=True)
 
+# ═══════════════════════════════════════════════════════════════
+# التوكن والإعدادات الأساسية
+# ═══════════════════════════════════════════════════════════════
+
 TOKEN = os.getenv("DISCORD_TOKEN", "")
 GUILD_ID = int(os.getenv("GUILD_ID", "0") or 0)
-OWNER_ID = int(os.getenv("OWNER_ID", "0") or 0)
+
+# ⭐ ايدي حسابك (تم إضافته) ⭐
+OWNER_ID = 813236200142929950
 BOT_OWNER_ID = OWNER_ID
 
+# ═══════════════════════════════════════════════════════════════
 # ملفات البيانات
+# ═══════════════════════════════════════════════════════════════
+
 STATE_FILE = str(DATA_DIR / "state.json")
 WARNINGS_FILE = str(DATA_DIR / "warnings.json")
 ANTINUKE_FILE = str(DATA_DIR / "antinuke.json")
@@ -27,7 +36,15 @@ REMINDERS_FILE = str(DATA_DIR / "reminders.json")
 TEMP_ACTIONS_FILE = str(DATA_DIR / "temp_actions.json")
 BOT_LOG_FILE = str(LOGS_DIR / "bot.log")
 
-# بحث ذكي عن الرومات والرتب
+# MongoDB (معطل لأننا نستخدم JSON)
+MONGO_ENABLED = False
+MONGO_URI = ""
+MONGO_DB_NAME = "kingdom"
+
+# ═══════════════════════════════════════════════════════════════
+# البحث الذكي عن الرومات والرتب
+# ═══════════════════════════════════════════════════════════════
+
 def cfg(names, id=0):
     return {"id": id, "names": names}
 
@@ -57,7 +74,10 @@ RULES_TEXT = (
     "4. اتباع تعليمات الإدارة."
 )
 
+# ═══════════════════════════════════════════════════════════════
 # Auto-Mod
+# ═══════════════════════════════════════════════════════════════
+
 AUTOMOD_ENABLED = True
 AUTOMOD_SETTINGS = {
     "max_mentions": 5,
@@ -70,11 +90,18 @@ AUTOMOD_SETTINGS = {
 }
 BAD_WORDS = ["كلمةمحظورة", "سبام"]
 
+# ═══════════════════════════════════════════════════════════════
+# Anti-Phishing
+# ═══════════════════════════════════════════════════════════════
+
 ANTI_PHISHING_ENABLED = True
 PHISHING_DOMAINS = ["discord-nitro.gift", "free-nitro.xyz", "steamcommunlty.com"]
 PHISHING_KEYWORDS = ["nitro free", "free gift", "steam gift", "airdrop"]
 
+# ═══════════════════════════════════════════════════════════════
 # Anti-Nuke
+# ═══════════════════════════════════════════════════════════════
+
 ANTI_NUKE_ENABLED = True
 GRADUATED_NUKE_PUNISHMENT = True
 ANTI_NUKE_PUNISHMENT = "jail"
@@ -91,14 +118,26 @@ ANTI_NUKE_THRESHOLDS = {
     "webhook_create": {"count": 2, "seconds": 30},
 }
 
+# ═══════════════════════════════════════════════════════════════
+# Backup
+# ═══════════════════════════════════════════════════════════════
+
 BACKUP_ENABLED = True
 BACKUP_MAX_ICONS = 10
 BACKUP_MAX_BANNERS = 10
 PERIODIC_BACKUP_ENABLED = True
 PERIODIC_BACKUP_HOURS = 6
 
+# ═══════════════════════════════════════════════════════════════
+# Stats
+# ═══════════════════════════════════════════════════════════════
+
 STATS_ENABLED = True
 STATS_UPDATE_MINUTES = 10
+
+# ═══════════════════════════════════════════════════════════════
+# Welcome Card
+# ═══════════════════════════════════════════════════════════════
 
 WELCOME_CARD_ENABLED = True
 WELCOME_CARD_SIZE = (900, 300)
@@ -107,11 +146,17 @@ WELCOME_CARD_ACCENT = (0, 122, 61)
 WELCOME_CARD_TITLE = "WELCOME TO THE KINGDOM"
 WELCOME_CARD_SUBTITLE = "Member #{count}"
 
+# ═══════════════════════════════════════════════════════════════
+# Role notifications
+# ═══════════════════════════════════════════════════════════════
+
 ROLE_NOTIFY_ENABLED = True
 ROLE_NOTIFY_IGNORE = ["jail", "التوقيف", "quarantine"]
+
+# ═══════════════════════════════════════════════════════════════
+# Rate limits
+# ═══════════════════════════════════════════════════════════════
 
 RATE_LIMITS = {
     "تذكير": {"max": 3, "window": 60},
 }
-
-MONGO_ENABLED = False
