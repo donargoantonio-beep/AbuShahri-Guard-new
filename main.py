@@ -22,17 +22,40 @@ intents.voice_states = True
 
 class KingdomBot(commands.Bot):
     def __init__(self):
-        super().__init__(command_prefix="!king!", intents=intents, help_command=None)
+        super().__init__(
+            command_prefix="!king!",
+            intents=intents,
+            help_command=None,
+            chunk_guilds_at_startup=False,
+        )
 
     async def setup_hook(self):
         load_state()
-        if config.GUILD_ID:
-            g = discord.Object(id=config.GUILD_ID)
-            self.tree.copy_global_to(guild=g)
-            await self.tree.sync(guild=g)
-        else:
-            await self.tree.sync()
-        log.info("✅ تم مزامنة الأوامر")
+
+        async def _safe_sync():
+            for attempt in range(5):
+                try:
+                    if config.GUILD_ID:
+                        g = discord.Object(id=config.GUILD_ID)
+                        self.tree.copy_global_to(guild=g)
+                        await self.tree.sync(guild=g)
+                    else:
+                        await self.tree.sync()
+                    log.info("✅ تم مزامنة الأوامر")
+                    return
+                except discord.HTTPException as e:
+                    if e.status == 429:
+                        wait = 15 * (attempt + 1)
+                        log.warning("⚠️ 429 أثناء مزامنة الأوامر — انتظار %d ثانية...", wait)
+                        await asyncio.sleep(wait)
+                    else:
+                        log.error("فشل مزامنة الأوامر: %s", e)
+                        return
+                except Exception as e:
+                    log.error("فشل مزامنة الأوامر: %s", e)
+                    return
+
+        await _safe_sync()
 
 
 bot = KingdomBot()
@@ -1368,6 +1391,7 @@ async def deputy_cmd(interaction: discord.Interaction, العضو: discord.Membe
 @bot.event
 async def on_ready():
     log.info(f"🤖 البوت جاهز: {bot.user}")
+    await asyncio.sleep(3)
     for g in bot.guilds:
         if not GUILD_CACHE.get(g.id, {}).get("channels"):
             try:
@@ -1375,6 +1399,7 @@ async def on_ready():
                 backup_guild_name(g)
                 await backup_guild_icon(g)
                 await backup_guild_banner(g)
+                await asyncio.sleep(2)
             except Exception as e:
                 log.warning("فشل التخزين الأولي: %s", e)
 
