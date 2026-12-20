@@ -1,318 +1,117 @@
-"""
-config.py — الإصدار 7.2
-كل إعدادات المملكة في مكان واحد
-"""
-
 import os
+from pathlib import Path
 
-# ============================================================
-# 👑 مالك البوت والتوكن
-# ============================================================
-BOT_OWNER_ID = 813236200142929950
-TOKEN = os.getenv("DISCORD_TOKEN")
+BASE_DIR = Path(__file__).resolve().parent
+DATA_DIR = BASE_DIR / "data"
+BACKUPS_DIR = BASE_DIR / "backups"
+ICONS_DIR = BACKUPS_DIR / "icons"
+BANNERS_DIR = BACKUPS_DIR / "banners"
+LOGS_DIR = BASE_DIR / "logs"
+CARDS_DIR = BASE_DIR / "cards"
 
-# ============================================================
-# 🗄️ MongoDB (قاعدة البيانات الدائمة)
-# ============================================================
-MONGO_URI = os.getenv("MONGO_URI", "")
-MONGO_DB_NAME = "abushahri_guard"
-MONGO_ENABLED = bool(MONGO_URI)
+for d in [DATA_DIR, BACKUPS_DIR, ICONS_DIR, BANNERS_DIR, LOGS_DIR, CARDS_DIR]:
+    d.mkdir(parents=True, exist_ok=True)
 
+TOKEN = os.getenv("DISCORD_TOKEN", "")
+GUILD_ID = int(os.getenv("GUILD_ID", "0") or 0)
+OWNER_ID = int(os.getenv("OWNER_ID", "0") or 0)
+BOT_OWNER_ID = OWNER_ID
 
-# ============================================================
-# 📁 المسارات والملفات
-# ============================================================
-DATA_DIR     = "data"
-BACKUPS_DIR  = "data/backups"
-ICONS_DIR    = "data/backups/icons"
-BANNERS_DIR  = "data/backups/banners"
-LOGS_DIR     = "logs"
-CARDS_DIR    = "data/welcome_cards"
+# ملفات البيانات
+STATE_FILE = str(DATA_DIR / "state.json")
+WARNINGS_FILE = str(DATA_DIR / "warnings.json")
+ANTINUKE_FILE = str(DATA_DIR / "antinuke.json")
+BACKUP_FILE = str(DATA_DIR / "backup_meta.json")
+GUILD_CACHE_FILE = str(DATA_DIR / "guild_cache.json")
+REMINDERS_FILE = str(DATA_DIR / "reminders.json")
+TEMP_ACTIONS_FILE = str(DATA_DIR / "temp_actions.json")
+BOT_LOG_FILE = str(LOGS_DIR / "bot.log")
 
-WARNINGS_FILE      = "data/warnings.json"
-STATE_FILE         = "data/state.json"
-ANTINUKE_FILE      = "data/antinuke.json"
-BACKUP_FILE        = "data/backup_meta.json"
-GUILD_CACHE_FILE   = "data/guild_cache.json"
-REMINDERS_FILE     = "data/reminders.json"
-TEMP_ACTIONS_FILE  = "data/temp_actions.json"
-BOT_LOG_FILE       = "logs/bot.log"
+# بحث ذكي عن الرومات والرتب
+def cfg(names, id=0):
+    return {"id": id, "names": names}
 
+ROLE_JAIL = cfg(["jail", "السجن", "موقوف", "quarantine", "التوقيف"])
+CITIZEN_ROLE = cfg(["مواطن", "citizen"])
 
-# ============================================================
-# 🎭 الرتب
-# ============================================================
+CH_JAIL = cfg(["quarantine-zone", "التوقيف", "السجن", "jail"])
+CH_ADMIN_REVIEW = cfg(["admin-review", "مراجعة-الإدارة", "الادارة", "إدارة"])
+CH_LOG_MANUAL = cfg(["log-manual", "سجل-العقوبات", "عقوبات"])
+CH_LOG_AUTO = cfg(["log-auto", "سجل-تلقائي", "تلقائي"])
+CH_LOG_CHANGES = cfg(["log-changes", "سجل-التعديلات", "تعديلات"])
+CH_LOG_NUKE = cfg(["log-nuke", "سجل-التخريب", "تخريب"])
+CH_LOG_LEAVE = cfg(["log-leave", "سجل-الخروج", "مغادرة"])
+CH_LOG_GUILD = cfg(["log-guild", "سجل-السيرفر"])
+CH_WELCOME = cfg(["welcome", "الترحيب", "ترحيب"])
+CH_ANNOUNCE = cfg(["announcements", "الإعلانات", "اعلانات"])
+CH_LOG_DELETE = cfg(["log-delete", "سجل-حذف-الرسائل"])
+CH_LOG_ROLES = cfg(["log-roles", "سجل-الرتب"])
+CH_LOG_NICKNAME = cfg(["log-nickname", "سجل-الألقاب"])
+CH_LOG_TIMEOUT = cfg(["log-timeout", "سجل-التايم-آوت"])
+CH_STATS = {"id": 0, "names": ["stats", "الإحصائيات", "احصائيات"]}
 
-# 🇸🇦 رتبة المواطنة (تُعطى عند قبول الجنسية)
-CITIZEN_ROLE = {
-    "id": None,
-    "names": ["🇸🇦〢سعودي", "سعودي", "مواطن", "Citizen"],
+RULES_TEXT = (
+    "1. احترام الجميع وعدم الإساءة.\n"
+    "2. ممنوع نشر الروابط المشبوهة أو التصيد.\n"
+    "3. ممنوع السبام أو الإعلانات بدون إذن.\n"
+    "4. اتباع تعليمات الإدارة."
+)
+
+# Auto-Mod
+AUTOMOD_ENABLED = True
+AUTOMOD_SETTINGS = {
+    "max_mentions": 5,
+    "mentions_action": "warn",
+    "max_zalgo": 15,
+    "zalgo_action": "warn",
+    "max_symbols_percent": 0.6,
+    "symbols_action": "delete_only",
+    "bad_words_action": "warn",
 }
+BAD_WORDS = ["كلمةمحظورة", "سبام"]
 
-# 🚔 رتبة التوقيف
-ROLE_JAIL = {
-    "id": None,
-    "names": ["🚔〢متوقف", "متوقف", "المتوقف", "الموقوف", "محجور", "jail"],
-}
+ANTI_PHISHING_ENABLED = True
+PHISHING_DOMAINS = ["discord-nitro.gift", "free-nitro.xyz", "steamcommunlty.com"]
+PHISHING_KEYWORDS = ["nitro free", "free gift", "steam gift", "airdrop"]
 
-# 👑 رتبة رئيس الوزراء (تم تعديلها من وزير الداخلية)
-ROLE_PRIME_MINISTER = {
-    "id": None,
-    "names": [
-        "👑〢رئيس-الوزراء",
-        "رئيس-الوزراء",
-        "رئيس الوزراء",
-        "رئيسالوزراء",
-        "وزير-الداخلية",
-        "وزير الداخلية"
-    ],
-}
-
-ROLE_TICKET = {
-    "id": None,
-    "names": ["مسؤول-التذاكر", "مسؤول التذاكر", "Support", "support", "الدعم", "مسؤول-البرقيات"],
-}
-
-ROLE_APPLY = {
-    "id": None,
-    "names": ["مسؤول-التقديم", "مسؤول التقديم", "Applications", "تقديم", "مسؤول-الجنسية"],
-}
-
-
-# ============================================================
-# 📢 الرومات الإدارية
-# ============================================================
-
-# روم مراجعة الإدارة (برقيات + تقديمات + تقارير)
-CH_ADMIN_REVIEW = {
-    "id": 1548492573813776435,
-    "names": ["admin-review", "admin_review", "مراجعة-الادارة"],
-}
-
-# روم التوقيف
-CH_JAIL = {
-    "id": 1532133484129161347,
-    "names": ["quarantine-zone", "quarantine_zone", "المتوقفين", "التوقيف", "jail"],
-}
-
-
-# ============================================================
-# 💿 رومات اللوقات
-# ============================================================
-
-# 👮 لوق العقوبات اليدوية (تايم، توقيف، باند، طرد يدوي)
-CH_LOG_MANUAL = {
-    "id": 1560281673046818926,
-    "names": ["لوق_العقوبات_اليدوية", "العقوبات-اليدوية"],
-}
-
-# 🤖 لوق العقوبات التلقائية = admin-review
-CH_LOG_AUTO = {
-    "id": 1548492573813776435,
-    "names": ["admin-review"],
-}
-
-# 🔧 لوق التعديلات (رسائل، رتب، ألقاب، رومات) = لوق_رتب
-CH_LOG_CHANGES = {
-    "id": 1510246552256385124,
-    "names": ["لوق_التعديلات", "لوق_رتب"],
-}
-
-# 📜 لوق البرقيات والتقديم = admin-review
-CH_LOG_TICKETS = {
-    "id": 1548492573813776435,
-    "names": ["admin-review"],
-}
-
-# 📤 لوق الخروج فقط
-CH_LOG_LEAVE = {
-    "id": 1510246429908537424,
-    "names": ["لوق_الخروج"],
-}
-
-# ─── توافق مع الكود ───
-CH_LOG_DELETE     = CH_LOG_CHANGES
-CH_LOG_JOIN_LEAVE = CH_LOG_LEAVE
-CH_LOG_BAN        = CH_LOG_MANUAL
-CH_LOG_ROLES      = CH_LOG_CHANGES
-CH_LOG_NICKNAME   = CH_LOG_CHANGES
-CH_LOG_TIMEOUT    = CH_LOG_MANUAL
-CH_LOG_NUKE       = CH_LOG_AUTO
-CH_LOG_GUILD      = CH_LOG_AUTO
-CH_LOG_CHANNEL    = CH_LOG_CHANGES
-CH_LOG_JAIL       = CH_LOG_MANUAL
-
-
-# ============================================================
-# 🎫 الرومات العامة
-# ============================================================
-
-# 👋 روم الترحيب
-CH_WELCOME = {
-    "id": 1549343919203033118,
-    "names": ["الترحيب〢✋🏻", "الترحيب", "welcome"],
-}
-
-# 📢 روم الإعلانات
-CH_ANNOUNCE = {
-    "id": 1549470907834044436,
-    "names": ["روم-الإعلانات", "الاعلانات", "الإعلانات"],
-}
-
-# 📜 روم بانل البرقيات
-CH_TICKET_PANEL = {
-    "id": 1548500331032354896,
-    "names": ["البرقيات", "الدعم-الفني", "support"],
-}
-
-# 🇸🇦 روم بانل الجنسية
-CH_APPLY_PANEL = {
-    "id": 1548500336543535224,
-    "names": ["التقديم-للسيرفر", "التقديم", "الجنسية"],
-}
-
-# 🎫 تصنيف البرقيات
-CH_TICKET_CATEGORY = {
-    "id": None,
-    "names": ["البرقيات", "التذاكر", "Tickets", "tickets"],
-}
-
-
-# ============================================================
-# 🛡️ رومات محمية إضافية
-# ============================================================
-PROTECTED_CHANNELS = []
-
-
-# ============================================================
-# 🛡️ Anti-Nuke
-# ============================================================
+# Anti-Nuke
 ANTI_NUKE_ENABLED = True
+GRADUATED_NUKE_PUNISHMENT = True
 ANTI_NUKE_PUNISHMENT = "jail"
-ANTI_NUKE_DECAY_AFTER = 60
-
 ANTI_NUKE_THRESHOLDS = {
-    "channel_delete": {"count": 3, "seconds": 10},
-    "channel_create": {"count": 5, "seconds": 10},
-    "channel_update": {"count": 5, "seconds": 10},
-    "role_delete":    {"count": 3, "seconds": 10},
-    "role_create":    {"count": 5, "seconds": 10},
-    "role_update":    {"count": 5, "seconds": 10},
-    "ban":            {"count": 5, "seconds": 10},
-    "kick":           {"count": 5, "seconds": 10},
+    "channel_delete": {"count": 2, "seconds": 10},
+    "channel_create": {"count": 3, "seconds": 10},
+    "channel_update": {"count": 4, "seconds": 10},
+    "role_delete":    {"count": 2, "seconds": 10},
+    "role_create":    {"count": 3, "seconds": 10},
+    "role_update":    {"count": 4, "seconds": 10},
+    "ban":            {"count": 2, "seconds": 15},
+    "kick":           {"count": 3, "seconds": 15},
     "bot_add":        {"count": 2, "seconds": 30},
     "webhook_create": {"count": 2, "seconds": 30},
 }
 
-GRADUATED_NUKE_PUNISHMENT = True
-
-
-# ============================================================
-# 📦 النسخ الاحتياطية
-# ============================================================
-BACKUP_ENABLED     = True
-BACKUP_MAX_ICONS   = 5
-BACKUP_MAX_BANNERS = 3
-
+BACKUP_ENABLED = True
+BACKUP_MAX_ICONS = 10
+BACKUP_MAX_BANNERS = 10
 PERIODIC_BACKUP_ENABLED = True
-PERIODIC_BACKUP_HOURS   = 1
+PERIODIC_BACKUP_HOURS = 6
 
+STATS_ENABLED = True
+STATS_UPDATE_MINUTES = 10
 
-# ============================================================
-# ⏱️ Rate Limiting
-# ============================================================
-RATE_LIMITS = {
-    "أمر_توقيف":  {"max": 10, "window": 60},
-    "إنذار_رسمي": {"max": 15, "window": 60},
-    "تنظيف":      {"max": 5,  "window": 60},
-    "بيان_رسمي":  {"max": 3,  "window": 60},
-    "تذكير":      {"max": 10, "window": 300},
-}
-
-
-# ============================================================
-# 🎣 Anti-Phishing
-# ============================================================
-ANTI_PHISHING_ENABLED = True
-ANTI_PHISHING_PUNISH = "jail"
-
-PHISHING_DOMAINS = [
-    "discord-nitro.com", "discordnitro.com", "discord-gift.com",
-    "steamcommunlty.com", "steamcommunty.com", "steamcomrnunity.com",
-    "stearncommunity.com", "free-nitro.com", "claim-nitro.com",
-    "nitro-gift.com", "discord-app.com", "discord-apps.com",
-    "discord-airdrop.com", "discordcrypto.com", "dlscord.com",
-    "discordgift.site", "discordgift.xyz", "discord-gift.site",
-    "twitch-gift.com", "twitchgift.com", "csgo-skins.com",
-    "bit.ly/freenitro", "tinyurl.com/freenitro",
-]
-
-PHISHING_KEYWORDS = [
-    "free nitro", "نيترو مجاني", "nitro free", "claim your nitro",
-    "free-nitro", "steam gift", "هدية ستيم", "مجانا نيترو",
-    "احصل على نيترو", "get free nitro",
-]
-
-
-# ============================================================
-# 🛡️ Auto-Mod
-# ============================================================
-AUTOMOD_ENABLED = True
-
-AUTOMOD_SETTINGS = {
-    "max_mentions": 6,
-    "mentions_action": "warn",
-
-    "max_duplicates": 3,
-    "duplicate_window": 5,
-    "duplicate_action": "warn",
-
-    "max_zalgo": 15,
-    "zalgo_action": "delete_only",
-
-    "max_symbols_percent": 0.5,
-    "symbols_action": "delete_only",
-}
-
-
-# ============================================================
-# 👋 Welcome Card
-# ============================================================
-WELCOME_CARD_ENABLED  = True
-WELCOME_CARD_BG_COLOR = (34, 40, 49)
-WELCOME_CARD_ACCENT   = (0, 122, 61)
-WELCOME_CARD_TITLE    = "WELCOME"
+WELCOME_CARD_ENABLED = True
+WELCOME_CARD_SIZE = (900, 300)
+WELCOME_CARD_BG_COLOR = (18, 18, 18)
+WELCOME_CARD_ACCENT = (0, 122, 61)
+WELCOME_CARD_TITLE = "WELCOME TO THE KINGDOM"
 WELCOME_CARD_SUBTITLE = "Member #{count}"
-WELCOME_CARD_SIZE     = (900, 300)
 
-
-# ============================================================
-# 📬 إشعار الرتب
-# ============================================================
 ROLE_NOTIFY_ENABLED = True
-ROLE_NOTIFY_IGNORE = ["🚔〢متوقف", "متوقف", "محجور", "Muted"]
+ROLE_NOTIFY_IGNORE = ["jail", "التوقيف", "quarantine"]
 
+RATE_LIMITS = {
+    "تذكير": {"max": 3, "window": 60},
+}
 
-# ============================================================
-# 💬 نصوص ثابتة
-# ============================================================
-RULES_TEXT = """📜 قوانين وعقوبات السيرفر:
-
-1. السب والشتم والألفاظ النابية: يمنع منعاً باتاً (العقوبة: توقيف فوري مباشر 🚔).
-2. إرسال الروابط والدعوات الخارجية: غير مسموح (العقوبة: إنذار + تايم آوت ساعة ⏱️).
-3. السبام وتكرار الرسائل: غير مسموح (العقوبة: إنذار + تايم آوت ساعة ⏱️).
-4. منشن الجميع (@everyone / @here): غير مسموح (العقوبة: إنذار + تايم آوت ساعة ⏱️).
-5. الاحترام المتبادل: يرجى احترام جميع الأعضاء لتجنب العقوبات.
-
-⚠️ تنبيه: عند وصول العضو إلى 3 إنذارات يتم تحويله تلقائياً إلى التوقيف!"""
-
-
-# ============================================================
-# 🚫 الكلمات المحظورة
-# ============================================================
-BAD_WORDS = [
-    "كلب", "حمار", "قحبة", "قحبه", "شرموط", "شرطوط", "منيوك",
-    "ديوث", "عرص", "خرا", "زق", "طيز", "زب", "سكس", "مخصي",
-    "fuck", "shit", "bitch", "asshole", "dick", "cunt", "bastard",
-    "slut", "whore", "pussy", "stfu", "motherfucker", "nigger",
-]
+MONGO_ENABLED = False
