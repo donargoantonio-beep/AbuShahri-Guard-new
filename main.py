@@ -1015,6 +1015,23 @@ async def on_message(message):
     await bot.process_commands(message)
 
 
+@bot.event
+async def on_voice_state_update(member, before, after):
+    if bot.user is None:
+        return
+    if member.id != bot.user.id:
+        return
+    try:
+        if before.channel is not None and after.channel is None:
+            log.warning("🔌 البوت خرج من الروم الصوتي: %s", before.channel.name)
+        elif before.channel is None and after.channel is not None:
+            log.info("🔊 البوت دخل الروم الصوتي: %s", after.channel.name)
+        elif before.channel is not None and after.channel is not None and before.channel.id != after.channel.id:
+            log.info("🔁 البوت انتقل من %s إلى %s", before.channel.name, after.channel.name)
+    except Exception:
+        pass
+
+
 SHARED = {
     "USER_WARNINGS": USER_WARNINGS,
     "save_warnings": save_warnings,
@@ -1336,46 +1353,72 @@ async def owner_cmd(interaction: discord.Interaction):
     await interaction.followup.send(embed=embed)
 
 
-@bot.tree.command(name="روم_صوتي", description="🔊 إدخال البوت في روم صوتي أو إخراجه منه")
-@app_commands.describe(الروم="الروم الصوتي الذي تريد دخول البوت فيه (اتركه فارغاً لإخراج البوت من الروم الحالي)")
-async def voice_cmd(interaction: discord.Interaction, الروم: discord.VoiceChannel = None):
+@bot.tree.command(name="دخول_صوتي", description="🔊 إدخال البوت إلى روم صوتي محدد")
+@app_commands.describe(الروم="الروم الصوتي الذي تريد إدخال البوت فيه")
+async def voice_join_cmd(interaction: discord.Interaction, الروم: discord.VoiceChannel):
+    if not await require_control(interaction):
+        return
+
+    await interaction.response.defer(ephemeral=True)
+
+    me = interaction.guild.me
+    perms = الروم.permissions_for(me)
+
+    if not perms.view_channel or not perms.connect:
+        return await interaction.followup.send(
+            f"❌ لا أملك صلاحية **View Channel / Connect** في {الروم.mention}.",
+            ephemeral=True,
+        )
+
+    if not perms.speak:
+        return await interaction.followup.send(
+            f"❌ لا أملك صلاحية **Speak** في {الروم.mention}.",
+            ephemeral=True,
+        )
+
+    vc = interaction.guild.voice_client
+    try:
+        if vc is not None:
+            if vc.channel and vc.channel.id == الروم.id:
+                return await interaction.followup.send(
+                    f"ℹ️ البوت متواجد بالفعل في {الروم.mention}.",
+                    ephemeral=True,
+                )
+            await vc.move_to(الروم)
+        else:
+            await الروم.connect(self_deaf=True, timeout=30.0)
+
+        await interaction.followup.send(
+            f"🔊 تم إدخال البوت إلى الروم الصوتي: {الروم.mention}",
+            ephemeral=True,
+        )
+    except discord.Forbidden:
+        await interaction.followup.send(
+            "❌ لا أملك صلاحية الاتصال بهذا الروم الصوتي.",
+            ephemeral=True,
+        )
+    except Exception as e:
+        await interaction.followup.send(f"❌ فشل الدخول: `{e}`", ephemeral=True)
+
+
+@bot.tree.command(name="خروج_صوتي", description="🔇 إخراج البوت من الروم الصوتي الحالي")
+async def voice_leave_cmd(interaction: discord.Interaction):
     if not await require_control(interaction):
         return
 
     vc = interaction.guild.voice_client
-
-    if الروم is None:
-        if vc is None:
-            return await interaction.response.send_message(
-                "⚠️ البوت غير متصل بأي روم صوتي حالياً.", ephemeral=True
-            )
-        try:
-            await vc.disconnect(force=True)
-            await interaction.response.send_message(
-                "🔇 تم إخراج البوت من الروم الصوتي.", ephemeral=True
-            )
-        except Exception as e:
-            await interaction.response.send_message(f"❌ فشل الإخراج: `{e}`", ephemeral=True)
-        return
+    if vc is None:
+        return await interaction.response.send_message(
+            "⚠️ البوت غير متصل بأي روم صوتي حالياً.", ephemeral=True
+        )
 
     try:
-        if vc is not None:
-            if vc.channel and vc.channel.id == الروم.id:
-                return await interaction.response.send_message(
-                    f"ℹ️ البوت متواجد بالفعل في {الروم.mention}.", ephemeral=True
-                )
-            await vc.move_to(الروم)
-        else:
-            await الروم.connect(self_deaf=False)
+        await vc.disconnect(force=True)
         await interaction.response.send_message(
-            f"🔊 تم إدخال البوت إلى الروم الصوتي: {الروم.mention}", ephemeral=True
-        )
-    except discord.Forbidden:
-        await interaction.response.send_message(
-            "❌ لا أملك صلاحية الاتصال (Connect) في هذا الروم الصوتي.", ephemeral=True
+            "🔇 تم إخراج البوت من الروم الصوتي.", ephemeral=True
         )
     except Exception as e:
-        await interaction.response.send_message(f"❌ فشل الدخول: `{e}`", ephemeral=True)
+        await interaction.response.send_message(f"❌ فشل الإخراج: `{e}`", ephemeral=True)
 
 
 @bot.tree.command(name="تعيين_نائب", description="👑 تعيين نائب")
