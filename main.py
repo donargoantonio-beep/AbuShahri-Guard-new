@@ -640,3 +640,257 @@ async def on_guild_role_delete(role):
         if executor: embed.add_field(name="👮 بواسطة", value=executor.mention, inline=False)
         embed.add_field(name="🔄 الحالة", value="تم استرجاع الرتبة تلقائياً", inline=False)
         embed.set_footer
+        @bot.event
+async def on_guild_role_delete(role):
+    guild = role.guild
+    if role.is_default() or role.managed: return
+    GUILD_CACHE[guild.id]["roles"][role.id] = snapshot_role(role)
+    await save_guild_cache()
+    await asyncio.sleep(0.7)
+    executor = await get_audit_executor(guild, discord.AuditLogAction.role_delete, role.id)
+    if executor and (executor.id == bot.user.id or is_exempted(executor)): return
+    await restore_role_from_cache(guild, role.id)
+    log_ch = get_ch_log_changes(guild)
+    if log_ch:
+        embed = discord.Embed(title="🗑️ حذف رتبة", description="━━━━━━━━━━━━━━━━━━━━━━━━━\n**تم حذف رتبة من السيرفر**\n━━━━━━━━━━━━━━━━━━━━━━━━━", color=discord.Color.from_rgb(139,0,0), timestamp=discord.utils.utcnow())
+        embed.add_field(name="👑 الرتبة", value=f"`{role.name}`", inline=False)
+        if executor: embed.add_field(name="👮 بواسطة", value=executor.mention, inline=False)
+        embed.add_field(name="🔄 الحالة", value="تم استرجاع الرتبة تلقائياً", inline=False)
+        embed.set_footer(text="🇸🇦〢Kingdom of Saudi Arabia — لوق التعديلات")
+        try: await log_ch.send(embed=embed)
+        except: pass
+    if executor: await handle_nuke_event(guild, executor, "role_delete", role.name)
+
+@bot.event
+async def on_guild_role_create(role):
+    guild = role.guild
+    if role.managed: return
+    GUILD_CACHE[guild.id]["roles"][role.id] = snapshot_role(role)
+    await save_guild_cache()
+    await asyncio.sleep(0.5)
+    executor = await get_audit_executor(guild, discord.AuditLogAction.role_create, role.id)
+    if executor and (executor.id == bot.user.id or is_exempted(executor)): return
+    if executor:
+        async def delete_new_role():
+            try: await role.delete(reason="Anti-Nuke: حذف رتبة منشأة")
+            except: pass
+        await handle_nuke_event(guild, executor, "role_create", role.name, restore_func=delete_new_role)
+
+@bot.event
+async def on_guild_role_update(before, after):
+    guild = after.guild
+    if after.is_default() or after.managed: return
+    if before.permissions != after.permissions and after.id in protected_roles_list:
+        try: await after.edit(permissions=before.permissions, reason="Anti-Nuke: إرجاع صلاحيات رتبة محمية")
+        except Exception as e: log.warning("فشل إرجاع الرتبة المحمية: %s", e)
+    GUILD_CACHE[guild.id]["roles"][after.id] = snapshot_role(after)
+    await save_guild_cache()
+    await asyncio.sleep(0.5)
+    executor = await get_audit_executor(guild, discord.AuditLogAction.role_update, after.id)
+    if executor and (executor.id == bot.user.id or is_exempted(executor)): return
+    if executor: await handle_nuke_event(guild, executor, "role_update", after.name)
+
+@bot.event
+async def on_member_ban(guild, user):
+    await asyncio.sleep(0.7)
+    executor = await get_audit_executor(guild, discord.AuditLogAction.ban, user.id)
+    if executor and (executor.id == bot.user.id or is_exempted(executor)): return
+    if not executor: return
+    target_is_protected = user.id == config.BOT_OWNER_ID or user.id in deputy_user_ids or user.id in protected_users_list or user.id == guild.owner_id
+    async def unban_user():
+        try: await guild.unban(user, reason="Anti-Nuke: إلغاء حظر تخريبي")
+        except: pass
+    if target_is_protected:
+        await unban_user()
+        await apply_jail(guild, executor, f"حظر عضو محمي: {user}", issued_by=None)
+        return
+    await handle_nuke_event(guild, executor, "ban", f"{user} ({user.id})", restore_func=unban_user)
+
+@bot.event
+async def on_member_remove(member):
+    guild = member.guild
+    await asyncio.sleep(1.0)
+    executor = await get_audit_executor(guild, discord.AuditLogAction.kick, member.id)
+    if executor:
+        if executor.id == bot.user.id or is_exempted(executor): return
+        target_is_protected = member.id == config.BOT_OWNER_ID or member.id in deputy_user_ids or member.id in protected_users_list or member.id == guild.owner_id
+        if target_is_protected:
+            await apply_jail(guild, executor, f"طرد عضو محمي: {member}", issued_by=None)
+            return
+        await handle_nuke_event(guild, executor, "kick", f"{member} ({member.id})")
+        return
+    # لوق خروج عادي
+    log_ch = get_ch_log_leave(guild)
+    if log_ch:
+        embed = discord.Embed(title="📤 عضو غادر المملكة", description=f"━━━━━━━━━━━━━━━━━━━━━━━━━\n\n**{member}** غادر السيرفر\n\n━━━━━━━━━━━━━━━━━━━━━━━━━", color=discord.Color.from_rgb(139,0,0), timestamp=discord.utils.utcnow())
+        embed.set_author(name=str(member), icon_url=member.display_avatar.url)
+        embed.add_field(name="👤 العضو", value=f"{member.mention}\n`{member.id}`", inline=False)
+        embed.add_field(name="📊 الأعضاء الآن", value=f"**{guild.member_count}**", inline=True)
+        embed.set_footer(text="🇸🇦〢Kingdom of Saudi Arabia — لوق الخروج")
+        try: await log_ch.send(embed=embed)
+        except: pass
+
+@bot.event
+async def on_audit_log_entry_create(entry):
+    guild = entry.guild
+    if entry.action == discord.AuditLogAction.bot_add:
+        target = entry.target
+        if not isinstance(target, discord.Member) or is_exempted(entry.user): return
+        if target.id not in trusted_bots:
+            try: await target.kick(reason="Anti-Nuke: بوت غير موثوق")
+            except: pass
+            await handle_nuke_event(guild, entry.user, "bot_add", f"{target} ({target.id})")
+    elif entry.action == discord.AuditLogAction.webhook_create:
+        if is_exempted(entry.user): return
+        await handle_nuke_event(guild, entry.user, "webhook_create", str(entry.target))
+
+@bot.event
+async def on_guild_update(before, after):
+    guild = after
+    if before.name != after.name:
+        await asyncio.sleep(1)
+        executor = await get_audit_executor(guild, discord.AuditLogAction.guild_update, guild.id)
+        if executor and not is_exempted(executor) and executor.id != bot.user.id:
+            await restore_guild_name(guild)
+    if before.icon != after.icon:
+        await asyncio.sleep(1)
+        executor = await get_audit_executor(guild, discord.AuditLogAction.guild_update, guild.id)
+        if executor and not is_exempted(executor) and executor.id != bot.user.id:
+            await restore_guild_icon(guild)
+    if before.banner != after.banner:
+        await asyncio.sleep(1)
+        executor = await get_audit_executor(guild, discord.AuditLogAction.guild_update, guild.id)
+        if executor and not is_exempted(executor) and executor.id != bot.user.id:
+            await restore_guild_banner(guild)
+
+@bot.event
+async def on_member_join(member):
+    guild = member.guild
+    # DM بالقوانين
+    try:
+        dm_embed = discord.Embed(title="🇸🇦〢Kingdom of Saudi Arabia", description=f"━━━━━━━━━━━━━━━━━━━━━━━━━\n\n**أهلاً وسهلاً بك في المملكة! 🎉**\n\nنرجو منك الاطلاع على القوانين:\n\n{config.RULES_TEXT}\n\n━━━━━━━━━━━━━━━━━━━━━━━━━", color=discord.Color.from_rgb(0,122,61))
+        dm_embed.set_footer(text="🇸🇦 نتشرف بانضمامك إلينا")
+        await member.send(embed=dm_embed)
+    except: pass
+
+@bot.event
+async def on_member_update(before, after):
+    # حماية الأعضاء المحميين من سحب الرتب
+    if before.roles != after.roles and is_exempted(after) and after.id != bot.user.id:
+        removed = [r for r in before.roles if r not in after.roles]
+        jail_role = get_role_jail(after.guild)
+        meaningful = [r for r in removed if r != after.guild.default_role and r != jail_role]
+        if meaningful:
+            await asyncio.sleep(0.5)
+            executor = await get_audit_executor(after.guild, discord.AuditLogAction.member_role_update, after.id)
+            if executor and not is_exempted(executor) and executor.id != bot.user.id:
+                try: await after.add_roles(*meaningful, reason="حماية: استرجاع رتب عضو محمي")
+                except: pass
+                await apply_jail(after.guild, executor, f"محاولة سحب رتب من عضو محمي: {after}")
+    # حماية من التايم آوت
+    if before.timed_out_until != after.timed_out_until and is_exempted(after) and after.timed_out_until:
+        if after.timed_out_until > discord.utils.utcnow():
+            await asyncio.sleep(0.5)
+            executor = await get_audit_executor(after.guild, discord.AuditLogAction.member_update, after.id)
+            if executor and not is_exempted(executor) and executor.id != bot.user.id:
+                try: await after.timeout(None, reason="حماية: إزالة تايم آوت")
+                except: pass
+                await apply_jail(after.guild, executor, f"محاولة تايم آوت لعضو محمي: {after}")
+
+@bot.event
+async def on_message_delete(message):
+    if message.author.bot or not message.guild: return
+    log_ch = get_ch_log_changes(message.guild)
+    if not log_ch: return
+    embed = discord.Embed(title="🗑️ حذف رسالة", description="━━━━━━━━━━━━━━━━━━━━━━━━━\n**تم حذف رسالة**\n━━━━━━━━━━━━━━━━━━━━━━━━━", color=discord.Color.from_rgb(139,0,0), timestamp=discord.utils.utcnow())
+    embed.set_author(name=str(message.author), icon_url=message.author.display_avatar.url)
+    embed.add_field(name="👤 صاحب الرسالة", value=f"{message.author.mention}\n`{message.author.id}`", inline=False)
+    embed.add_field(name="📍 الروم", value=message.channel.mention, inline=True)
+    embed.add_field(name="💬 المحتوى", value=f"```{(message.content or '')[:500] or '[مرفق/صورة]'}```", inline=False)
+    embed.set_footer(text="🇸🇦〢Kingdom of Saudi Arabia — لوق التعديلات")
+    try: await log_ch.send(embed=embed)
+    except: pass
+
+@bot.event
+async def on_message(message):
+    if message.author.bot or not message.guild: return
+    handled = await extras.process_message(bot, message)
+    if handled: return
+    await bot.process_commands(message)
+
+# ═══════════════════════════════════════════════════════════════
+# ⚔️ الأوامر (Slash Commands)
+# ═══════════════════════════════════════════════════════════════
+
+def setup_commands():
+    # ─── أمنية ───
+    @bot.tree.command(name="تفتيش_المملكة", description="🛡️ تفتيش أمني شامل")
+    async def inspect_kingdom(interaction: discord.Interaction):
+        if not await require_control(interaction): return
+        data = _read_json(config.STATE_FILE, {})
+        embed = discord.Embed(title="🛡️ تقرير تفتيش المملكة", description=f"بواسطة {interaction.user.mention}\nالحالة الأمنية: **{defense_status}**", color=discord.Color.blue(), timestamp=discord.utils.utcnow())
+        embed.add_field(name="عدد الأعضاء", value=interaction.guild.member_count)
+        embed.add_field(name="الرومات", value=len(interaction.guild.channels))
+        embed.add_field(name="الرتب", value=len(interaction.guild.roles))
+        await interaction.response.send_message(embed=embed)
+
+    @bot.tree.command(name="اختبار_الأمن", description="🚨 اختبار جاهزية أمنية")
+    async def security_test(interaction: discord.Interaction):
+        if not await require_control(interaction): return
+        await interaction.response.send_message("🚨 **تنبيه:** يجري الآن اختبار أمني! على الأمن الاستعداد.", ephemeral=False)
+
+    @bot.tree.command(name="حالة_الدفاع", description="🛡️ عرض/تغيير حالة الدفاع")
+    async def defense_status_cmd(interaction: discord.Interaction, الحالة: str = None):
+        global defense_status
+        if not await require_control(interaction): return
+        if الحالة:
+            defense_status = الحالة
+            await save_state()
+            await interaction.response.send_message(f"✅ تم تحديث حالة الدفاع إلى: **{الحالة}**")
+        else:
+            await interaction.response.send_message(f"🛡️ حالة الدفاع الحالية: **{defense_status}**")
+
+    # ─── قضائية ───
+    @bot.tree.command(name="أمر_توقيف", description="⚖️ إصدار أمر توقيف رسمي")
+    async def arrest_user(interaction: discord.Interaction, العضو: discord.Member, السبب: str):
+        if not await require_control(interaction): return
+        arrest_records[العضو.id] = {"name": str(العضو), "reason": السبب, "by": str(interaction.user), "date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")}
+        await save_state()
+        ok, msg = await apply_jail(interaction.guild, العضو, السبب, "دائم", interaction.user)
+        await interaction.response.send_message(msg, ephemeral=True)
+
+    @bot.tree.command(name="أمر_إفراج", description="🔓 الإفراج عن موقوف")
+    async def release_user(interaction: discord.Interaction, العضو: discord.Member):
+        if not await require_control(interaction): return
+        arrest_records.pop(العضو.id, None)
+        await save_state()
+        ok, msg = await remove_jail(interaction.guild, العضو)
+        await interaction.response.send_message(msg, ephemeral=True)
+
+    @bot.tree.command(name="قائمة_التوقيفات", description="📋 عرض التوقيفات النشطة")
+    async def arrest_list(interaction: discord.Interaction):
+        if not await require_control(interaction): return
+        if not arrest_records:
+            return await interaction.response.send_message("📭 لا توجد توقيفات نشطة.", ephemeral=True)
+        embed = discord.Embed(title="⚖️ قائمة التوقيفات", color=discord.Color.dark_red())
+        for uid, info in list(arrest_records.items())[:20]:
+            embed.add_field(name=info["name"], value=f"السبب: {info['reason']}\nبواسطة: {info['by']}", inline=False)
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @bot.tree.command(name="إنذار_رسمي", description="⚠️ توجيه إنذار لعضو")
+    async def warn_user(interaction: discord.Interaction, العضو: discord.Member, السبب: str):
+        if not await require_control(interaction): return
+        USER_WARNINGS.setdefault(العضو.id, []).append({"reason": السبب, "warned_by": str(interaction.user), "date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M")})
+        await save_warnings()
+        cnt = len(USER_WARNINGS[العضو.id])
+        await interaction.response.send_message(f"⚠️ إنذار رسمي لـ {العضو.mention}\nالسبب: {السبب}\nعدد الإنذارات: **{cnt}**")
+
+    @bot.tree.command(name="سجل_الإنذارات", description="📋 سجل إنذارات عضو")
+    async def warn_log(interaction: discord.Interaction, العضو: discord.Member):
+        if not await require_control(interaction): return
+        warns = USER_WARNINGS.get(العضو.id, [])
+        if not warns: return await interaction.response.send_message(f"✅ لا توجد إنذارات على {العضو.mention}.", ephemeral=True)
+        embed = discord.Embed(title=f"📋 سجل: {العضو}", color=discord.Color.orange())
+        for i, w in enumerate(warns, 1):
+            embed.add_field(name=f"#{i} ({w['date']})", value=f"{w['reason']} - {w['warned_by']}", inline=False)
+        await interaction.response.send_message(embed=embed, ephemeral=True
